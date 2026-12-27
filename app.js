@@ -8,14 +8,14 @@ const tx=c=>{const[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));return r*.
 const L=Object.fromEntries(D.letters.map(l=>[l.c,l])), SOLO='ادذرزو', TA='ـ';
 
 /* ---------- état et sauvegarde ---------- */
-const S={track:'',goal:40,lat:true,fx:true,all:false,done:{},m:{},days:{},best:0,sur:{},pos:{}};
+const S={track:'',goal:40,lat:true,fx:true,all:false,exp:true,done:{},m:{},days:{},best:0,sur:{},pos:{}};
 const KEY='houdhoud-1'; let cloud=null, timer;
 const merge=o=>{if(!o)return;
   for(const k in o.done||{})S.done[k]=Math.max(S.done[k]||0,o.done[k]);
   for(const k in o.m||{})if(!S.m[k]||o.m[k].d>S.m[k].d)S.m[k]=o.m[k];
   for(const k in o.days||{})S.days[k]=Math.max(S.days[k]||0,o.days[k]);
   Object.assign(S.sur,o.sur);for(const k in o.pos||{})if(!S.pos[k]||o.pos[k].at>S.pos[k].at)S.pos[k]=o.pos[k];S.best=Math.max(S.best,o.best||0)};
-const prefs=o=>{for(const k of['track','goal','lat','fx','all'])if(o&&o[k]!==undefined)S[k]=o[k]};
+const prefs=o=>{for(const k of['track','goal','lat','fx','all','exp'])if(o&&o[k]!==undefined)S[k]=o[k]};
 try{const o=JSON.parse(localStorage.getItem(KEY));prefs(o);merge(o)}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   clearTimeout(timer);if(cloud)timer=setTimeout(()=>cloud.set({json:JSON.stringify(S)}).catch(()=>{}),1500)}
@@ -37,7 +37,8 @@ let want=0;
 async function say(p,k,slow){const n=++want;const d=await load(p);if(n!==want)return;
   if(d[k]){A.src='data:audio/mpeg;base64,'+d[k];A.playbackRate=slow?.62:1;A.play().catch(()=>{});return}
   if(p!=='versets'&&window.speechSynthesis){const v=speechSynthesis.getVoices().find(v=>/^ar/i.test(v.lang));if(v){const u=new SpeechSynthesisUtterance(k);u.voice=v;u.lang=v.lang;u.rate=slow?.5:.8;speechSynthesis.cancel();speechSynthesis.speak(u)}}}
-const hush=()=>{want++;A.pause();A.defaultPlaybackRate=1};
+const muet=()=>{try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}};
+const hush=()=>{muet();want++;A.pause();A.defaultPlaybackRate=1};
 let ac;function notes(fs,d=.11,type='triangle',vol=.13){if(!S.fx||(run&&run.calm))return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
   fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*d;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d*2.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d*2.4)})}catch(e){}}
 const fxOk=()=>notes([587,880]), fxNo=()=>notes([220,175],.13,'sine'), fxWin=()=>notes([294,311,370,392,440,587],.12);
@@ -341,6 +342,9 @@ function coran(){const nb=D.sourates.filter(s=>S.sur[s.n]).length;
  $('#q').oninput=e=>{cherche=e.target.value;list()};app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{ordre=b.dataset.o;list()});list();
  const l=D.sourates.filter(s=>rep(s.n)).sort((x,y)=>S.pos[y.n].at-S.pos[x.n].at)[0];
  if(l){$('#last').innerHTML=`<button class="btn" id="res">${I.play}<span>Reprendre ${l.t}<small>${S.pos[l.n].j<0?'au début':'verset '+(S.pos[l.n].j+1)+' sur '+l.c}</small></span></button>`;$('#res').onclick=()=>{A.src=SIL;A.play().catch(()=>{});reader(l,true)}}else $('#last').remove()}
+// Explications (tafsir Al-Mukhtasar, QuranEnc.com v1.0.0) : texte affiché tel quel, sans aucune modification.
+const taf={};const loadT=n=>taf[n]||(taf[n]=fetch(`tafsir/${n}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete taf[n];throw e}));
+const PAS=7;
 const rd={mode:'tr',rep:1,slow:false,one:false};
 async function reader(s,auto){run=null;open_();over.style.setProperty('--co','#0b6e62');over.style.setProperty('--tx','#ffffff');
  const mots=!!D.verses[s.n+':1'];if(rd.mode==='mot'&&!mots)rd.mode='tr';
@@ -349,13 +353,14 @@ async function reader(s,auto){run=null;open_();over.style.setProperty('--co','#0
  const inn=over.querySelector('.in');if(!inn||over.hidden)return;
  const long=V.length>20;const sv=rep(s.n);let i=sv&&sv.j<V.length?Math.max(bas?-1:0,sv.j):bas?-1:0,off=sv?Math.max(0,sv.d-1.5):0,repris=!!sv&&(i>=0||off>0),k=0,on=false,wait=false,err=false,shown=new Set;const root=inn;
  const vs=(v,j)=>`<div class="ayah" data-v="${j}"><button class="qr" aria-label="Écouter le verset ${j+1}">${v.a} <span class="end">${arNum(j+1)}</span></button><p data-tr>${esc(v.f)}</p>${mots?`<div class="verse" data-mm>${v.a.split(' ').map((w,q)=>`<span><span class="qr">${w}</span><small>${D.verses[s.n+':'+(j+1)].g[q]}</small></span>`).join('')}</div>`:''}</div>`;
- inn.style.justifyContent='start';inn.innerHTML=`<div class="hero"><span class="qr" style="font-size:42px">${s.ar}</span><p>${s.f}, ${s.c} versets</p></div><div class="seg wrap" role="group" aria-label="Affichage">${[['tr','Traduction'],...(mots?[['mot','Mot à mot']]:[]),['ar','Arabe seul'],['mem','Par cœur']].map(([m,t])=>`<button data-m="${m}">${t}</button>`).join('')}</div>${long?`<label class="jump">Aller au verset <select id="jp">${V.map((v,j)=>`<option value="${j}">${j+1}</option>`).join('')}</select></label>`:''}<p class="note" id="hint" aria-live="polite"></p>${bas?`<div class="ayah" data-v="-1"><button class="qr" aria-label="Écouter la formule d’ouverture">${bas.a}</button>${bas.f?`<p data-tr>${bas.f}</p>`:''}</div>`:''}${V.map(vs).join('')}${WEB?`<button class="btn alt" id="hors"></button>`:''}<button class="btn alt" id="know"></button>`;
+ const lot=g=>{const a=g*PAS+1,b=Math.min(V.length,a+PAS-1);return a===b?`verset ${a}`:`versets ${a} à ${b}`};
+ inn.style.justifyContent='start';inn.innerHTML=`<div class="hero"><span class="qr" style="font-size:42px">${s.ar}</span><p>${s.f}, ${s.c} versets</p></div><div class="seg wrap" role="group" aria-label="Affichage">${[['tr','Traduction'],...(mots?[['mot','Mot à mot']]:[]),['ar','Arabe seul'],['mem','Par cœur']].map(([m,t])=>`<button data-m="${m}">${t}</button>`).join('')}</div>${long?`<label class="jump">Aller au verset <select id="jp">${V.map((v,j)=>`<option value="${j}">${j+1}</option>`).join('')}</select></label>`:''}<p class="note" id="hint" aria-live="polite"></p>${bas?`<div class="ayah" data-v="-1"><button class="qr" aria-label="Écouter la formule d’ouverture">${bas.a}</button>${bas.f?`<p data-tr>${bas.f}</p>`:''}</div>`:''}<div class="set" id="xs"><span>M’arrêter tous les ${PAS} versets<small>Pour lire l’explication de ce que je viens d’entendre</small></span><button class="sw" role="switch" id="xp" aria-label="M’arrêter tous les ${PAS} versets"></button></div>${V.map((v,j)=>vs(v,j)+((j+1)%PAS===0||j===V.length-1?`<section class="exp" data-e="${Math.floor(j/PAS)}"><button class="tet" aria-expanded="false"><span>Explication</span><small>${lot(Math.floor(j/PAS))}</small></button><div class="cor" hidden></div></section>`:'')).join('')}${WEB?`<button class="btn alt" id="hors"></button>`:''}<button class="btn alt" id="know"></button>`;
  const f=document.createElement('div');f.className='foot';f.innerHTML=`<div><div class="ctl"><button class="x" id="pv" aria-label="Verset précédent">${I.prev}</button><button class="snd" id="pp"></button><button class="x" id="nx" aria-label="Verset suivant">${I.next}</button></div><div class="tri"><button class="chip" id="rp"></button><button class="chip" id="one"></button><button class="chip" id="sl"></button></div></div>`;over.append(f);
  const el=j=>root.querySelector(`[data-v="${j}"]`);
  const view=()=>{root.dataset.mode=rd.mode;root.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===rd.mode));$('#hint').textContent=err?'Cette partie ne s’est pas chargée. Vérifie ta connexion, puis touche lecture.':wait&&on?'Chargement de la récitation…':repris&&!on?`Reprise ${i<0?'au début':'au verset '+(i+1)}. Touche lecture pour continuer.`:rd.mode==='mem'?'Récite de mémoire, puis touche un verset pour le découvrir et l’écouter.':'Touche un verset pour l’écouter.';
   root.querySelectorAll('.ayah').forEach(a=>{a.classList.toggle('cur',+a.dataset.v===i);a.classList.toggle('hid',rd.mode==='mem'&&a.dataset.v>=0&&!shown.has(+a.dataset.v))});
   if(long)$('#jp').value=Math.max(0,i);$('#pp').classList.toggle('load',wait&&on);$('#pp').innerHTML=on?I.pause:I.play;$('#pp').setAttribute('aria-label',on?'Pause':'Écouter');$('#rp').textContent=rd.rep>1?(on?`Écoute ${Math.min(k+1,rd.rep)}/${rd.rep}`:`Répéter ×${rd.rep}`):'Répéter';$('#one').textContent=rd.one?'Un verset':'Tout lire';$('#sl').textContent=rd.slow?'Lent':'Normal';
-  $('#rp').setAttribute('aria-pressed',rd.rep>1);$('#one').setAttribute('aria-pressed',rd.one);$('#sl').setAttribute('aria-pressed',rd.slow);$('#know').textContent=S.sur[s.n]?'Apprise. Toucher pour annuler':'Je connais cette sourate'};
+  $('#xp').setAttribute('aria-checked',S.exp);$('#rp').setAttribute('aria-pressed',rd.rep>1);$('#one').setAttribute('aria-pressed',rd.one);$('#sl').setAttribute('aria-pressed',rd.slow);$('#know').textContent=S.sur[s.n]?'Apprise. Toucher pour annuler':'Je connais cette sourate'};
  // courte sourate : une seule piste. Longue sourate : parties coupées dans un silence, la suivante est chargée d'avance.
  const pk=j=>j<0?0:V[j].k||0,beg=j=>j<0?0:V[j].t,fin=j=>j<V.length-1&&pk(j+1)===pk(j)?V[j+1].t:P.p[pk(j)];
  // Les parties sont en débit variable : les sauts du lecteur y seraient imprécis. On repère donc chaque trame MP3
@@ -385,15 +390,29 @@ async function reader(s,auto){run=null;open_();over.style.setProperty('--co','#0
  const mark=(sync)=>{if(wait||part<0||!(on||repris||now()>.5))return;S.pos[s.n]={j:i,d:+Math.max(0,now()-beg(i)).toFixed(1),at:Date.now()};vu=Date.now();if(sync){env=vu;save()}else local()};
  const fini=()=>{repris=false;S.pos[s.n]={j:-1,d:-1,at:Date.now()};save()};
  const show=()=>{view();el(i).scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
- const play=j=>{clearTimeout(gtm);gap=false;on=true;seek(j,true);show()};
+ const play=j=>{muet();clearTimeout(gtm);gap=false;on=true;seek(j,true);show()};
  const again=()=>{gap=true;A.pause();tok++;put(beg(i));view();gtm=setTimeout(()=>{gap=false;if(root.isConnected&&on)start_()},500)};
  const stop=()=>{A.pause();on=false;k=0;if(rd.one)seek(i);else{seek(bas?-1:0);fini()}view()};
+ // explications : une carte tous les PAS versets, ouverte d'elle-même quand la lecture y arrive
+ const carte=async(g,ouvre,fin_)=>{const e=root.querySelector(`[data-e="${g}"]`),t=e.querySelector('.tet'),c=e.querySelector('.cor');muet();c.hidden=!ouvre;t.setAttribute('aria-expanded',ouvre);if(!ouvre)return;
+  c.innerHTML='<p>Chargement de l’explication…</p>';const va=()=>e.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});if(fin_)va();
+  let T;try{T=await loadT(s.n)}catch(x){if(root.isConnected)c.innerHTML='<p>L’explication ne s’est pas chargée. Vérifie ta connexion, puis touche « Explication » deux fois.</p>';return}
+  if(!root.isConnected||c.hidden)return;const a=g*PAS,L=T.slice(a,a+PAS),suite=a+PAS<V.length,dit=!!(window.speechSynthesis&&window.SpeechSynthesisUtterance);
+  c.innerHTML=(dit?'<button class="chip lis">Écouter l’explication</button>':'')+L.map((x,q)=>`<div class="tx"><b>${a+q+1}</b><p>${esc(x)}</p></div>`).join('')+`<p class="note">Al-Mukhtasar (tafsir abrégé), traduction française, QuranEnc.com, version 1.0.0.</p>${suite?`<button class="btn sui">Écouter la suite, ${lot(g+1)}</button>`:''}`;
+  if(suite)c.querySelector('.sui').onclick=()=>{carte(g,false);go1(a+PAS)};
+  if(dit){const b=c.querySelector('.lis');let lit=false;const fini_=()=>{lit=false;b.textContent='Écouter l’explication'};
+   b.onclick=()=>{if(lit){muet();fini_();return}if(on)$('#pp').onclick();muet();lit=true;b.textContent='Arrêter';const vx=speechSynthesis.getVoices().find(v=>/^fr/i.test(v.lang)),ph=L.flatMap((x,q)=>[`Verset ${a+q+1}.`,...(x.replace(/`|\(\s*\)/g,'').match(/[^.!?;]+[.!?;]*/g)||[])]).filter(x=>x.trim());
+    ph.forEach((x,q)=>{const u=new SpeechSynthesisUtterance(x.trim());u.lang='fr-FR';if(vx)u.voice=vx;u.onerror=()=>{if(b.isConnected)fini_()};if(q===ph.length-1)u.onend=fini_;speechSynthesis.speak(u)})}}
+  if(fin_)va()};
+ // vrai si la lecture doit s'arrêter après le verset j (jamais écran verrouillé, ni en récitation par cœur)
+ const halte=j=>S.exp&&!rd.one&&rd.mode!=='mem'&&!document.hidden&&j>=0&&((j+1)%PAS===0||j===V.length-1);
  const tick=()=>{if(!on||gap||wait||A.seeking)return;const t=now();if(Date.now()-vu>3000)mark(Date.now()-env>60000);
   if(part+1<P.p.length&&P.p[part]-t<90)load(part+1).catch(()=>{});
   if(!A.ended&&t<fin(i)-(rd.rep>1&&k+1<rd.rep||rd.one?.045:0))return;
-  k++;if(i>=0&&k<rd.rep)return again();k=0;if(rd.one||i>=V.length-1)return stop();
+  k++;if(i>=0&&k<rd.rep)return again();k=0;if(rd.one||i>=V.length-1){const h=halte(i),g=Math.floor(i/PAS);stop();if(h)carte(g,true,true);return}
+  if(halte(i)){const g=Math.floor(i/PAS);on=false;A.pause();repris=false;seek(i+1);S.pos[s.n]={j:i,d:0,at:Date.now()};save();view();carte(g,true,true);return}
   i++;if(pk(i)!==part){seek(i);return show()}
-  while(i<V.length-1&&pk(i+1)===part&&now()>=fin(i)&&rd.rep<2)i++;show()};
+  while(i<V.length-1&&pk(i+1)===part&&now()>=fin(i)&&rd.rep<2&&!halte(i))i++;show()};
  want++;const iv=setInterval(()=>{if(!root.isConnected){clearInterval(iv);A.onloadedmetadata=A.onerror=null;if(url)URL.revokeObjectURL(url);return}tick()},30);A.onended=()=>root.isConnected&&tick();
  // coupure venue du téléphone (appel, autre appli) : on note l'endroit et on repasse sur pause
  A.onpause=()=>{if(root.isConnected&&on&&!gap&&!wait&&A.paused&&!A.ended){on=false;mark(true);view()}};
@@ -401,8 +420,10 @@ async function reader(s,auto){run=null;open_();over.style.setProperty('--co','#0
  const go1=j=>{k=0;off=0;repris=false;play(Math.max(bas?-1:0,Math.min(V.length-1,j)))};
  root.querySelectorAll('.ayah>button').forEach(b=>b.onclick=()=>{const j=+b.parentNode.dataset.v;shown.add(j);go1(j)});
  root.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{rd.mode=b.dataset.m;shown.clear();view()});
- $('#pp').onclick=()=>{if(on){clearTimeout(gtm);gap=false;mark(true);on=false;A.pause()}else if(wait||part!==pk(i))play(i);else{on=true;start_()}view()};if(long)$('#jp').onchange=e=>go1(+e.target.value);$('#pv').onclick=()=>go1(i-1);$('#nx').onclick=()=>go1(i+1);
+ $('#pp').onclick=()=>{if(on){clearTimeout(gtm);gap=false;mark(true);on=false;A.pause()}else if(wait||part!==pk(i))play(i);else{muet();on=true;start_()}view()};if(long)$('#jp').onchange=e=>go1(+e.target.value);$('#pv').onclick=()=>go1(i-1);$('#nx').onclick=()=>go1(i+1);
  $('#rp').onclick=()=>{rd.rep={1:3,3:5,5:10,10:1}[rd.rep];view()};$('#one').onclick=()=>{rd.one=!rd.one;view()};$('#sl').onclick=()=>{rd.slow=!rd.slow;speed();view()};
+ root.querySelectorAll('.tet').forEach(b=>b.onclick=()=>carte(+b.parentNode.dataset.e,b.getAttribute('aria-expanded')!=='true'));
+ $('#xp').onclick=()=>{S.exp=!S.exp;save();view()};
  $('#know').onclick=()=>{S.sur[s.n]=!S.sur[s.n];save();view()};
  if(WEB){const h=$('#hors');let occ=false;const vh=t=>h.textContent=t||(garde.has(s.n)?`Disponible hors connexion. Toucher pour libérer ${mo(s.o)}`:`Garder hors connexion (${mo(s.o)})`);vh();
   h.onclick=async()=>{if(occ)return;occ=true;try{if(garde.has(s.n))await oter(s.n);else{vh('Téléchargement…');await garder(s,p=>vh(`Téléchargement… ${p} %`))}vh()}catch(e){vh('Le téléchargement a échoué. Toucher pour réessayer')}occ=false};
@@ -421,7 +442,7 @@ function me(){const all=flat(),dn=all.filter(n=>S.done[n.id]),COL=9,R=Math.ceil(
  <div class="set"><span>Transférer ma progression<small>Pour passer d’un appareil ou d’une version à l’autre</small></span><button class="chip" id="trf">Ouvrir</button></div><div id="trz" hidden><textarea id="trt" rows="4" aria-label="Code de progression" placeholder="Colle ici le code de ton autre appareil"></textarea><div class="tri"><button class="chip" id="trc">Afficher mon code</button><button class="chip" id="tri">Utiliser ce code</button></div><p class="note" id="trm" aria-live="polite"></p></div>
  ${WEB&&garde.size?`<div class="set"><span>Sourates hors connexion<small>${garde.size} sourate${garde.size>1?'s':''}, ${mo(D.sourates.filter(s=>garde.has(s.n)).reduce((a,s)=>a+s.o,0))}</small></span><button class="chip" id="vid">Tout retirer</button></div>`:''}
  <div class="set"><span>Recommencer à zéro<small>Efface ta progression</small></span><button class="chip" id="rst">Effacer</button></div></div>
- <p class="note">Voix des lettres et des mots : voix de synthèse. Versets : récitation de Saad Al-Ghamdi. Texte coranique : Noble Qur’an Encyclopedia, via quran-json. Traduction de l’onglet Coran : Muhammad Hamidullah, via tanzil.net. Le mot à mot est un sens approché pour apprendre à lire, il ne remplace pas une traduction reconnue ni un enseignant.</p></div>`;
+ <p class="note">Voix des lettres et des mots : voix de synthèse. Versets : récitation de Saad Al-Ghamdi. Texte coranique : Noble Qur’an Encyclopedia, via quran-json. Traduction de l’onglet Coran : Muhammad Hamidullah, via tanzil.net. Explications du Coran : Al-Mukhtasar (tafsir abrégé), traduction française publiée par QuranEnc.com, version 1.0.0. Le mot à mot est un sens approché pour apprendre à lire, il ne remplace pas une traduction reconnue ni un enseignant.</p></div>`;
  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{S.goal=+b.dataset.g;save();me()});app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{S[b.dataset.k]=!S[b.dataset.k];save();b.setAttribute('aria-checked',S[b.dataset.k])});
  const T=$('#trt'),M=t=>$('#trm').textContent=t;$('#trf').onclick=()=>{const z=$('#trz');z.hidden=!z.hidden;$('#trf').textContent=z.hidden?'Ouvrir':'Fermer'};
  $('#trc').onclick=()=>{T.value='HOUD1:'+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(S))));T.select();const ok=()=>M('Code copié. Colle-le dans l’autre version, au même endroit.'),no=()=>M('Copie tout le texte ci-dessus, puis colle-le dans l’autre version.');try{navigator.clipboard.writeText(T.value).then(ok,no)}catch(e){no()}};

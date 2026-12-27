@@ -8,6 +8,7 @@ Ouvrir l'appli : https://moradgh486-ops.github.io/houdhoud/
 - Récitation : Saad Al-Ghamdi, lue depuis mp3quran.net
 - Texte coranique : Noble Qur'an Encyclopedia, via quran-json
 - Traduction : Muhammad Hamidullah, via tanzil.net
+- Explications : Al-Mukhtasar (tafsir abrégé), traduction française, QuranEnc.com, version 1.0.0, texte non modifié
 - Voix des lettres et des mots : voix de synthèse
 
 Ces contenus appartiennent à leurs auteurs.
