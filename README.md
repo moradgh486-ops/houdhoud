@@ -1,6 +1,6 @@
 # Houdhoud
 
-Application gratuite pour apprendre l'arabe en partant de zéro (littéraire et coranique) et écouter le Coran verset par verset.
+Application gratuite pour apprendre l'arabe en partant de zéro (littéraire et coranique).
 
 Ouvrir l'appli : https://moradgh486-ops.github.io/houdhoud/
 
