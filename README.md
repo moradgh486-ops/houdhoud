@@ -16,3 +16,6 @@ Ces contenus appartiennent à leurs auteurs.
 
 ## Modifier l'appli
 Après chaque changement, lancer `python3 outils/version.py` pour que les téléphones reçoivent la mise à jour.
+
+## Tri photos
+Le dossier `tri-photos/` est une appli indépendante : elle repère les doublons, les photos ressemblantes, floues ou ratées. Tout se passe sur l'appareil, aucune photo n'est envoyée. La suppression directe demande Chrome (Android ou ordinateur) et l'adresse `…/houdhoud/tri-photos/`.
