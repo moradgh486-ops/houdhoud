@@ -205,6 +205,8 @@ input.txt{width:100%;min-height:56px;border-radius:18px;border:3px solid var(--l
 .tx.dit b{background:#ffd23f;color:#3d2500}
 .pho{font-weight:600;font-size:18px;line-height:1.5;overflow-wrap:break-word}.ayah p.pho{color:light-dark(#0b6e62,#8fe0d0)}.sanspho .pho,.sanspho .cle,.hid .pho,[data-mode=ar] .pho{display:none}
 .cle{text-align:start;width:100%}.cle summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:4px}.cle dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:6px 0 14px}.cle dt{font-weight:700;color:light-dark(#0b6e62,#8fe0d0)}.cle dd{margin:0}.cle p{font-size:16px}
+#vsr{display:grid;gap:12px;margin-top:18px}#vsr h2{margin:0;font-size:20px}.vr{display:grid;gap:6px;text-align:start;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:12px 16px;color:var(--ink)}.vr .qr{font-size:23px;line-height:2;text-align:right;direction:rtl}.vr small{font-size:16px;line-height:1.45;color:var(--mut)}.vr .phv{font-weight:600;font-size:16px;color:light-dark(#0b6e62,#8fe0d0)}.vr mark{background:#ffd23f;color:#3d2500;border-radius:5px;padding:0 2px}#aide{margin:0 0 12px}
+.cherche .ban,.cherche #last,.cherche #aide,.cherche .find .seg{display:none}.ayah{scroll-margin-top:10px}
 
 /* version installable */
 #poser{position:fixed;inset:0;z-index:50;background:#0f9fc4;color:#fff;overflow:auto;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
