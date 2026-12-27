@@ -1,0 +1,9 @@
+// Écran d'installation : montré dans le navigateur, jamais dans l'appli installée.
+{const pose=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+let vu=false;try{vu=sessionStorage.getItem('houdhoud-nav')==='1'}catch(e){}
+if(!pose&&!vu){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),d=document.createElement('div');d.id='poser';d.setAttribute('role','dialog');d.setAttribute('aria-label','Installer Houdhoud');
+ const part='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Partager"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></svg>';
+ d.innerHTML=`<div><img src="icones/180.png" width="112" height="112" alt=""><h1>Installe Houdhoud</h1>${ios?`<ol><li>Touche ${part} <b>Partager</b> dans Safari. Il est parfois rangé derrière le bouton « … ».</li><li>Choisis <b>Sur l’écran d’accueil</b>.</li><li>Touche <b>Ajouter</b>, puis ouvre l’appli avec sa nouvelle icône.</li></ol>`:'<p id="pmenu">Ouvre le menu de ton navigateur, puis choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».</p><button class="btn" id="pins" hidden>Installer</button>'}<p>Installe-la avant de commencer : ta progression reste dans l’appli.</p><button class="btn alt" id="pnav">Continuer dans le navigateur</button></div>`;
+ document.body.append(d);document.getElementById('pnav').onclick=()=>{try{sessionStorage.setItem('houdhoud-nav','1')}catch(e){}d.remove()};
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();const b=document.getElementById('pins');if(!b)return;b.hidden=false;document.getElementById('pmenu').hidden=true;b.onclick=()=>e.prompt()});addEventListener('appinstalled',()=>d.remove())}}

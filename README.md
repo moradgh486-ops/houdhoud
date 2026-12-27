@@ -1,0 +1,16 @@
+# Houdhoud
+
+Application gratuite pour apprendre l'arabe en partant de zéro (littéraire et coranique) et écouter le Coran verset par verset.
+
+Ouvrir l'appli : https://moradgh486-ops.github.io/houdhoud/
+
+## Sources
+- Récitation : Saad Al-Ghamdi, lue depuis mp3quran.net
+- Texte coranique : Noble Qur'an Encyclopedia, via quran-json
+- Traduction : Muhammad Hamidullah, via tanzil.net
+- Voix des lettres et des mots : voix de synthèse
+
+Ces contenus appartiennent à leurs auteurs.
+
+## Modifier l'appli
+Après chaque changement, lancer `python3 outils/version.py` pour que les téléphones reçoivent la mise à jour.
