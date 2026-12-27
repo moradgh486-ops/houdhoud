@@ -4,6 +4,8 @@ Application gratuite pour apprendre l'arabe en partant de zéro (littéraire et 
 
 Ouvrir l'appli : https://moradgh486-ops.github.io/houdhoud/
 
+Houdhoud Coran, pour écouter : https://moradgh486-ops.github.io/houdhoud/sourates/ (dossier `sourates/`, fabriqué par `outils/version.py`, à ne pas modifier à la main)
+
 ## Sources
 - Récitation : Saad Al-Ghamdi, lue depuis mp3quran.net
 - Texte coranique : Noble Qur'an Encyclopedia, via quran-json

@@ -1,0 +1,4 @@
+/* Houdhoud Coran : plus calme, ton parchemin et vert */
+:root{--co:#0b6e62;--tx:#fff;--bg:light-dark(#fbf8ef,#0a1d1a);--card:light-dark(#fffdf7,#12302b);--soft:light-dark(#e6f1ea,#17403a);--line:light-dark(#dfe3d2,#285048)}
+#poser{background:#0b6e62}#poser img{box-shadow:none}
+nav [aria-current]{color:light-dark(#0b6e62,#8fe0d0)}

@@ -9,14 +9,15 @@ const L=Object.fromEntries(D.letters.map(l=>[l.c,l])), SOLO='ادذرزو', TA='
 
 /* ---------- état et sauvegarde ---------- */
 const S={track:'',goal:40,lat:true,fx:true,all:false,exp:true,done:{},m:{},days:{},best:0,sur:{},pos:{}};
-const KEY='houdhoud-1'; let cloud=null, timer;
+// La même base sert à deux applis : Houdhoud (apprendre) et Houdhoud Coran (écouter), choisie par config.js.
+const COR=!!(window.HOUD&&HOUD.coran),KEY=COR?'houdhoud-coran-1':'houdhoud-1'; let cloud=null, timer;
 const merge=o=>{if(!o)return;
   for(const k in o.done||{})S.done[k]=Math.max(S.done[k]||0,o.done[k]);
   for(const k in o.m||{})if(!S.m[k]||o.m[k].d>S.m[k].d)S.m[k]=o.m[k];
   for(const k in o.days||{})S.days[k]=Math.max(S.days[k]||0,o.days[k]);
   Object.assign(S.sur,o.sur);for(const k in o.pos||{})if(!S.pos[k]||o.pos[k].at>S.pos[k].at)S.pos[k]=o.pos[k];S.best=Math.max(S.best,o.best||0)};
 const prefs=o=>{for(const k of['track','goal','lat','fx','all','exp'])if(o&&o[k]!==undefined)S[k]=o[k]};
-try{const o=JSON.parse(localStorage.getItem(KEY));prefs(o);merge(o)}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(KEY));prefs(o);merge(o);if(COR){S.track='cor';if(!o){const v=JSON.parse(localStorage.getItem('houdhoud-1'));if(v)merge({sur:v.sur,pos:v.pos})}}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   clearTimeout(timer);if(cloud)timer=setTimeout(()=>cloud.set({json:JSON.stringify(S)}).catch(()=>{}),1500)}
 (async()=>{try{const c=window.claude;if(!c||!c.use)return;
@@ -323,7 +324,7 @@ const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let quit=null;addEventListener('pagehide',()=>quit&&quit());document.addEventListener('visibilitychange',()=>document.hidden&&quit&&quit());
 // Appli installée (window.HOUD défini par config.js) : récitation d'origine, en ligne ou gardée sur l'appareil.
 const WEB=window.HOUD||null;let garde=new Set;const boite=()=>caches.open('houdhoud-coran');
-const inv=async()=>{if(!WEB)return;try{garde=new Set((await(await boite()).keys()).map(q=>WEB.num(q.url)));if(location.hash==='#coran'&&over.hidden)go()}catch(e){}};
+const inv=async()=>{if(!WEB)return;try{garde=new Set((await(await boite()).keys()).map(q=>WEB.num(q.url)));if((location.hash||'#'+TABS[0][0])==='#coran'&&over.hidden)go()}catch(e){}};
 const mo=b=>b<1e6?'moins de 1 Mo':Math.round(b/1e6)+' Mo';
 async function garder(s,pas){const r=await fetch(WEB.audio(s.n));if(!r.ok||!r.body)throw 0;const t=+r.headers.get('content-length')||s.o,R=r.body.getReader(),L=[];let g=0;for(;;){const{done,value}=await R.read();if(done)break;L.push(value);g+=value.length;pas(Math.min(99,Math.floor(g/t*100)))}
  if(g<t)throw 0;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -334,11 +335,12 @@ const arches=()=>`<svg viewBox="0 0 400 110" preserveAspectRatio="xMidYMax slice
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');let ordre='coran',cherche='';
 const arNum=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 function coran(){const nb=D.sourates.filter(s=>S.sur[s.n]).length;
- app.innerHTML=`<div class="page"><div class="ban"><h1>Écouter le Coran</h1><p>Suis la récitation verset par verset et répète pour mémoriser. Même sans savoir lire, tu peux commencer par écouter.${nb?` Tu connais ${nb} sourate${nb>1?'s':''} sur ${D.sourates.length}.`:''}</p>${arches()}</div><div id="last"></div><div class="find"><input id="q" type="search" placeholder="Chercher une sourate ou un numéro" aria-label="Chercher une sourate" value="${esc(cherche)}"><div class="seg" role="group" aria-label="Ordre">${[['coran','Ordre du Coran'],['fin','Courtes d’abord']].map(([k,t])=>`<button data-o="${k}">${t}</button>`).join('')}</div></div><div class="suras" id="sl0"></div><p class="note">Le Coran complet, 114 sourates. Récitation : Saad Al-Ghamdi. Traduction : Muhammad Hamidullah.</p></div>`;
+ app.innerHTML=`<div class="page"><div class="ban"><h1>Écouter le Coran</h1><p>Suis la récitation verset par verset et répète pour mémoriser. Même sans savoir lire, tu peux commencer par écouter.${nb?` Tu connais ${nb} sourate${nb>1?'s':''} sur ${D.sourates.length}.`:''}</p>${arches()}</div><div id="last"></div>${WEB&&!COR?`<div class="set"><span>Le Coran a maintenant son appli<small>Houdhoud Coran, avec sa propre icône. Colle son adresse dans Safari pour l’installer.</small></span><button class="chip" id="aut">Copier l’adresse</button></div>`:''}<div class="find"><input id="q" type="search" placeholder="Chercher une sourate ou un numéro" aria-label="Chercher une sourate" value="${esc(cherche)}"><div class="seg" role="group" aria-label="Ordre">${[['coran','Ordre du Coran'],['fin','Courtes d’abord']].map(([k,t])=>`<button data-o="${k}">${t}</button>`).join('')}</div></div><div class="suras" id="sl0"></div><p class="note">Le Coran complet, 114 sourates. Récitation : Saad Al-Ghamdi. Traduction : Muhammad Hamidullah.</p></div>`;
  const list=()=>{const q=plain(cherche),all=ordre==='fin'?[D.sourates[0],...D.sourates.slice(1).reverse()]:D.sourates,L=q?all.filter(s=>/^\d+$/.test(q)?String(s.n)===q:plain(s.t+' '+s.f).includes(q)||plain(s.t.replace(/^[^-]+-/,'')).startsWith(q)):all;
  app.querySelectorAll('[data-o]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o===ordre));
  $('#sl0').innerHTML=L.map(s=>`<button data-su="${s.n}"><span class="no">${star8(S.sur[s.n]?'#ffd23f':'var(--med)')}<b>${s.n}</b></span><span><b>${s.t}</b><small>${s.f}, ${s.c} versets${S.sur[s.n]?' · apprise':rep(s.n)&&rep(s.n).j>=0?` · reprise au verset ${rep(s.n).j+1}`:''}${garde.has(s.n)?' · hors connexion':''}</small></span><span class="qr">${s.ar}</span></button>`).join('')||'<p>Aucune sourate trouvée. Essaie un numéro de 1 à 114.</p>';
  app.querySelectorAll('[data-su]').forEach(b=>b.onclick=()=>reader(D.sourates.find(s=>s.n==b.dataset.su)))};
+ if($('#aut'))copier($('#aut'),new URL('sourates/',location.href.split('#')[0]).href);
  $('#q').oninput=e=>{cherche=e.target.value;list()};app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{ordre=b.dataset.o;list()});list();
  const l=D.sourates.filter(s=>rep(s.n)).sort((x,y)=>S.pos[y.n].at-S.pos[x.n].at)[0];
  if(l){$('#last').innerHTML=`<button class="btn" id="res">${I.play}<span>Reprendre ${l.t}<small>${S.pos[l.n].j<0?'au début':'verset '+(S.pos[l.n].j+1)+' sur '+l.c}</small></span></button>`;$('#res').onclick=()=>{A.src=SIL;A.play().catch(()=>{});reader(l,true)}}else $('#last').remove()}
@@ -430,7 +432,7 @@ async function reader(s,auto){run=null;open_();over.style.setProperty('--co','#0
  $('#know').onclick=()=>{S.sur[s.n]=!S.sur[s.n];save();view()};
  if(WEB){const h=$('#hors');let occ=false;const vh=t=>h.textContent=t||(garde.has(s.n)?`Disponible hors connexion. Toucher pour libérer ${mo(s.o)}`:`Garder hors connexion (${mo(s.o)})`);vh();
   h.onclick=async()=>{if(occ)return;occ=true;try{if(garde.has(s.n))await oter(s.n);else{vh('Téléchargement…');await garder(s,p=>vh(`Téléchargement… ${p} %`))}vh()}catch(e){vh('Le téléchargement a échoué. Toucher pour réessayer')}occ=false};
-  const ms=navigator.mediaSession;if(ms)try{ms.metadata=new MediaMetadata({title:s.t+' · '+s.f,artist:'Saad Al-Ghamdi',album:'Houdhoud',artwork:[{src:'icones/512.png',sizes:'512x512',type:'image/png'}]});const pp=()=>$('#pp')&&$('#pp').onclick();
+  const ms=navigator.mediaSession;if(ms)try{ms.metadata=new MediaMetadata({title:s.t+' · '+s.f,artist:'Saad Al-Ghamdi',album:COR?'Houdhoud Coran':'Houdhoud',artwork:[{src:'icones/512.png',sizes:'512x512',type:'image/png'}]});const pp=()=>$('#pp')&&$('#pp').onclick();
    for(const[k,f]of[['play',()=>{if(!on)pp()}],['pause',()=>{if(on)pp()}],['previoustrack',()=>go1(i-1)],['nexttrack',()=>go1(i+1)]])ms.setActionHandler(k,()=>{if(root.isConnected)f()})}catch(e){}}
  cur=null;if(auto)on=true;seek(i);view();if(i>0)el(i).scrollIntoView({block:'center'})}
 
@@ -442,28 +444,42 @@ function me(){const all=flat(),dn=all.filter(n=>S.done[n.id]),COL=9,R=Math.ceil(
  <div><h2 style="margin-bottom:10px">Réglages</h2>
  <div class="set"><span>Objectif par jour</span><div class="seg" style="margin:0">${[[20,'Détente'],[40,'Régulier'],[80,'Intense']].map(([g,t])=>`<button data-g="${g}" aria-pressed="${S.goal===g}">${t}</button>`).join('')}</div></div>
  ${[['lat','Lecture en lettres latines','Coupe-la dès que tu te sens prêt'],['fx','Petits sons du jeu','Les voix restent toujours actives'],['all','Tout débloquer','Pour explorer librement ou si tu as déjà des bases']].map(([k,t,s])=>`<div class="set"><span>${t}<small>${s}</small></span><button class="sw" role="switch" data-k="${k}" aria-checked="${S[k]}" aria-label="${t}"></button></div>`).join('')}
- <div class="set"><span>Transférer ma progression<small>Pour passer d’un appareil ou d’une version à l’autre</small></span><button class="chip" id="trf">Ouvrir</button></div><div id="trz" hidden><textarea id="trt" rows="4" aria-label="Code de progression" placeholder="Colle ici le code de ton autre appareil"></textarea><div class="tri"><button class="chip" id="trc">Afficher mon code</button><button class="chip" id="tri">Utiliser ce code</button></div><p class="note" id="trm" aria-live="polite"></p></div>
- ${WEB&&garde.size?`<div class="set"><span>Sourates hors connexion<small>${garde.size} sourate${garde.size>1?'s':''}, ${mo(D.sourates.filter(s=>garde.has(s.n)).reduce((a,s)=>a+s.o,0))}</small></span><button class="chip" id="vid">Tout retirer</button></div>`:''}
+ ${trans()}
  <div class="set"><span>Recommencer à zéro<small>Efface ta progression</small></span><button class="chip" id="rst">Effacer</button></div></div>
- <p class="note">Voix des lettres et des mots : voix de synthèse. Versets : récitation de Saad Al-Ghamdi. Texte coranique : Noble Qur’an Encyclopedia, via quran-json. Traduction de l’onglet Coran : Muhammad Hamidullah, via tanzil.net. ${WEB?'Sens lu en français : Youssouf Leclerc, via Islamic Network. ':''}Explications du Coran : Al-Mukhtasar (tafsir abrégé), traduction française publiée par QuranEnc.com, version 1.0.0. Le mot à mot est un sens approché pour apprendre à lire, il ne remplace pas une traduction reconnue ni un enseignant.</p></div>`;
+ <p class="note">Voix des lettres et des mots : voix de synthèse. Versets : récitation de Saad Al-Ghamdi. Texte coranique : Noble Qur’an Encyclopedia, via quran-json. Traduction de l’onglet Coran : Muhammad Hamidullah, via tanzil.net. ${CREDC()} Le mot à mot est un sens approché pour apprendre à lire, il ne remplace pas une traduction reconnue ni un enseignant.</p></div>`;
  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{S.goal=+b.dataset.g;save();me()});app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{S[b.dataset.k]=!S[b.dataset.k];save();b.setAttribute('aria-checked',S[b.dataset.k])});
- const T=$('#trt'),M=t=>$('#trm').textContent=t;$('#trf').onclick=()=>{const z=$('#trz');z.hidden=!z.hidden;$('#trf').textContent=z.hidden?'Ouvrir':'Fermer'};
- $('#trc').onclick=()=>{T.value='HOUD1:'+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(S))));T.select();const ok=()=>M('Code copié. Colle-le dans l’autre version, au même endroit.'),no=()=>M('Copie tout le texte ci-dessus, puis colle-le dans l’autre version.');try{navigator.clipboard.writeText(T.value).then(ok,no)}catch(e){no()}};
- $('#tri').onclick=()=>{try{const v=T.value.trim();if(!v.startsWith('HOUD1:'))throw 0;const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(v.slice(6)),c=>c.charCodeAt())));if(!o||typeof o.done!=='object')throw 0;merge(o);prefs(o);save();me();$('#trz').hidden=false;$('#trf').textContent='Fermer';$('#trm').textContent='Progression ajoutée.'}catch(e){M('Ce code n’est pas complet. Recopie-le en entier.')}};
- if($('#vid'))$('#vid').onclick=async()=>{for(const n of[...garde])await oter(n);me()};
+ transB(me);
  const r=$('#rst');r.onclick=()=>{if(!r.dataset.s){r.dataset.s=1;r.textContent='Sûr ? Touche encore';return}Object.assign(S,{done:{},m:{},days:{},best:0,sur:{},pos:{},track:''});save();location.hash='parcours';welcome()}}
+const trans=()=>`<div class="set"><span>Transférer ma progression<small>Pour passer d’un appareil ou d’une version à l’autre</small></span><button class="chip" id="trf">Ouvrir</button></div><div id="trz" hidden><textarea id="trt" rows="4" aria-label="Code de progression" placeholder="Colle ici le code de ton autre appareil"></textarea><div class="tri"><button class="chip" id="trc">Afficher mon code</button><button class="chip" id="tri">Utiliser ce code</button></div><p class="note" id="trm" aria-live="polite"></p></div>
+ ${WEB&&garde.size?`<div class="set"><span>Sourates hors connexion<small>${garde.size} sourate${garde.size>1?'s':''}, ${mo(D.sourates.filter(s=>garde.has(s.n)).reduce((a,s)=>a+s.o,0))}</small></span><button class="chip" id="vid">Tout retirer</button></div>`:''}`;
+function transB(page){const T=$('#trt'),M=t=>$('#trm').textContent=t;$('#trf').onclick=()=>{const z=$('#trz');z.hidden=!z.hidden;$('#trf').textContent=z.hidden?'Ouvrir':'Fermer'};
+ $('#trc').onclick=()=>{T.value='HOUD1:'+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(S))));T.select();const ok=()=>M('Code copié. Colle-le dans l’autre version, au même endroit.'),no=()=>M('Copie tout le texte ci-dessus, puis colle-le dans l’autre version.');try{navigator.clipboard.writeText(T.value).then(ok,no)}catch(e){no()}};
+ $('#tri').onclick=()=>{try{const v=T.value.trim();if(!v.startsWith('HOUD1:'))throw 0;const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(v.slice(6)),c=>c.charCodeAt())));if(!o||typeof o.done!=='object')throw 0;merge(o);prefs(o);save();page();$('#trz').hidden=false;$('#trf').textContent='Fermer';$('#trm').textContent='Progression ajoutée.'}catch(e){M('Ce code n’est pas complet. Recopie-le en entier.')}};
+ if($('#vid'))$('#vid').onclick=async()=>{for(const n of[...garde])await oter(n);page()};}
+const copier=(b,u)=>b.onclick=()=>{const ok=()=>b.textContent='Adresse copiée',no=()=>b.textContent=u;try{navigator.clipboard.writeText(u).then(ok,no)}catch(e){no()}};
+const CREDC=()=>`${WEB?'Sens lu en français : Youssouf Leclerc, via Islamic Network. ':''}Explications du Coran : Al-Mukhtasar (tafsir abrégé), traduction française publiée par QuranEnc.com, version 1.0.0.`;
+// Réglages de Houdhoud Coran
+function regl(){const n=Object.values(S.sur).filter(Boolean).length;app.innerHTML=`<div class="page"><h1>Réglages</h1><div>
+ <div class="set"><span>M’arrêter tous les ${PAS} versets<small>Pour lire l’explication de ce que je viens d’entendre</small></span><button class="sw" role="switch" id="rx" aria-checked="${S.exp}" aria-label="M’arrêter tous les ${PAS} versets"></button></div>
+ <div class="set"><span>Sourates apprises<small>${n} sur ${D.sourates.length}</small></span></div>
+ ${trans()}
+ <div class="set"><span>Apprendre à lire l’arabe<small>Avec Houdhoud, l’autre appli. Colle son adresse dans Safari.</small></span><button class="chip" id="aut">Copier l’adresse</button></div>
+ <div class="set"><span>Recommencer à zéro<small>Efface ta place dans les sourates et celles que tu as apprises</small></span><button class="chip" id="rst">Effacer</button></div></div>
+ <p class="note">Récitation : Saad Al-Ghamdi, via mp3quran.net. Texte coranique : Noble Qur’an Encyclopedia, via quran-json. Traduction : Muhammad Hamidullah, via tanzil.net. ${CREDC()} Une explication ne remplace pas un enseignant.</p></div>`;
+ $('#rx').onclick=e=>{S.exp=!S.exp;save();e.currentTarget.setAttribute('aria-checked',S.exp)};transB(regl);copier($('#aut'),new URL('../',location.href.split('#')[0]).href);
+ const r=$('#rst');r.onclick=()=>{if(!r.dataset.s){r.dataset.s=1;r.textContent='Sûr ? Touche encore';return}Object.assign(S,{sur:{},pos:{}});save();regl()}}
 function welcome(){run=null;nav.hidden=true;over.hidden=false;over.className='onb';over.innerHTML=`<div class="body"><div class="in">${bird()}<h1>Marhaban !</h1><p style="font-size:19px">Je suis Houdhoud, la huppe. Tu ne connais aucune lettre ? Parfait, on part de zéro ensemble, cinq minutes par jour.</p><button class="pickb" data-w="msa"><span class="a">كِتَاب</span><span>Arabe littéraire<small>Lire, écrire, saluer, former des phrases</small></span></button><button class="pickb" data-w="cor"><span class="a">نُور</span><span>Arabe coranique<small>Lire et comprendre les premières sourates mot à mot</small></span></button><p>L’alphabet est commun : tu peux changer quand tu veux.</p></div></div>`;
  over.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{S.track=b.dataset.w;save();start(flat()[0])})}
 
 /* ---------- navigation ---------- */
-const TABS=[['parcours','Parcours',I.path,()=>home(true)],['alphabet','Alphabet',I.abc,alpha],['coran','Coran',I.book,coran],['jeux','Jeux',I.game,games],['moi','Moi',I.me,me]];
+const TABS=COR?[['coran','Sourates',I.book,coran],['reglages','Réglages',I.me,regl]]:[['parcours','Parcours',I.path,()=>home(true)],['alphabet','Alphabet',I.abc,alpha],['coran','Coran',I.book,coran],['jeux','Jeux',I.game,games],['moi','Moi',I.me,me]];
 function go(jump){const h=location.hash.slice(1),t=TABS.find(x=>x[0]===h)||TABS[0];nav.hidden=false;const d=due().length;
- nav.innerHTML=TABS.map(x=>`<button data-tab="${x[0]}" ${x===t?'aria-current="page"':''}>${x[2]}${x[1]}${x[0]==='jeux'&&d?`<i>${d}</i>`:''}</button>`).join('');nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.tab===(location.hash.slice(1)||'parcours'))go();else location.hash=b.dataset.tab});t[3]();if(t[0]!=='parcours')scrollTo(0,0)}
+ nav.innerHTML=TABS.map(x=>`<button data-tab="${x[0]}" ${x===t?'aria-current="page"':''}>${x[2]}${x[1]}${x[0]==='jeux'&&d?`<i>${d}</i>`:''}</button>`).join('');nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.tab===(location.hash.slice(1)||TABS[0][0]))go();else location.hash=b.dataset.tab});t[3]();if(t[0]!=='parcours')scrollTo(0,0)}
 addEventListener('hashchange',()=>{if(over.hidden)go()});
 over.addEventListener('click',e=>{const b=e.target.closest('[data-au],[data-close]');if(!b)return;if(b.dataset.close!==undefined)return close_();if(cur)say(...cur,b.dataset.au==='1')});
 addEventListener('keydown',e=>{if(over.hidden)return;if(e.key==='Escape'&&S.track)close_();const o=over.querySelectorAll('[data-o]');if(+e.key>0&&o[e.key-1])o[e.key-1].click()});
 if(window.claude&&claude.hot&&claude.hot.snapshot)claude.hot.snapshot(()=>({run:run?JSON.parse(JSON.stringify(run)):null}));
-function boot(d){if(S.track)go();else welcome();if(d&&d.run&&S.track){run=d.run;open_();draw()}load('lettres').then(()=>load('syllabes')).then(()=>load('mots')).then(()=>{if(S.track==='cor')load('versets')})}
+function boot(d){if(COR){go();return}if(S.track)go();else welcome();if(d&&d.run&&S.track){run=d.run;open_();draw()}load('lettres').then(()=>load('syllabes')).then(()=>load('mots')).then(()=>{if(S.track==='cor')load('versets')})}
 if(window.claude&&claude.hot&&claude.hot.ready)claude.hot.ready(boot);else boot();
 if(location.hostname==='localhost')window.__test={S,flat,steps,start,run:()=>run,st:()=>st};
 inv();
