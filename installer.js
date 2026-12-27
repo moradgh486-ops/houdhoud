@@ -1,6 +1,10 @@
 // Écran d'installation : montré dans le navigateur, jamais dans l'appli installée.
 {const pose=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+// Mise à jour : cherchée à l'ouverture et à chaque retour dans l'appli, puis proposée par un bandeau.
+if('serviceWorker' in navigator){const sw=navigator.serviceWorker;let avant=!!sw.controller,der=0;
+ sw.addEventListener('controllerchange',()=>{if(!avant){avant=true;return}if(document.getElementById('maj'))return;const b=document.createElement('div');b.id='maj';b.setAttribute('role','status');b.innerHTML='<span>Nouvelle version prête</span><button>Mettre à jour</button>';b.querySelector('button').onclick=()=>location.reload();document.body.append(b)});
+ const voir=()=>{if(Date.now()-der<60000)return;der=Date.now();sw.register('sw.js').then(r=>r.update()).catch(()=>{})};
+ addEventListener('load',voir);document.addEventListener('visibilitychange',()=>{if(!document.hidden)voir()})}
 let vu=false;try{vu=sessionStorage.getItem('houdhoud-nav')==='1'}catch(e){}
 if(!pose&&!vu){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),d=document.createElement('div');d.id='poser';d.setAttribute('role','dialog');d.setAttribute('aria-label','Installer Houdhoud');
  const part='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Partager"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></svg>';
