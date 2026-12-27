@@ -11,6 +11,7 @@ Houdhoud Coran, pour écouter : https://moradgh486-ops.github.io/houdhoud/sourat
 - Texte coranique : Noble Qur'an Encyclopedia, via quran-json
 - Traduction : Muhammad Hamidullah, via tanzil.net
 - Explications : Al-Mukhtasar (tafsir abrégé), traduction française, QuranEnc.com, version 1.0.0, texte non modifié
+- Phonétique : faite pour Houdhoud à partir du texte arabe vocalisé
 - Sens lu en français : Youssouf Leclerc, via Islamic Network
 - Voix des lettres et des mots : voix de synthèse
 

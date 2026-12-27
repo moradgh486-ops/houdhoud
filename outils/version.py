@@ -3,7 +3,7 @@
 import hashlib,json,os,re,shutil
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));C='sourates'
 for f in('app.js','contenu.js','donnees.js','sourates.js','installer.js'):shutil.copy(f,C)
-for d in('coran','tafsir'):shutil.copytree(d,f'{C}/{d}',dirs_exist_ok=True)
+for d in('coran','tafsir','phonetique'):shutil.copytree(d,f'{C}/{d}',dirs_exist_ok=True)
 os.makedirs(C+'/fonts',exist_ok=True)
 for f in os.listdir('fonts'):
   if not re.search('kufi|ruqaa',f):shutil.copy('fonts/'+f,C+'/fonts')
@@ -17,7 +17,7 @@ m=json.load(open('manifest.webmanifest'));m.update(name='Houdhoud Coran',short_n
 for R,pre in(('.','houdhoud-'),(C,'hcoran-')):
   F=[]
   for d,ds,fs in os.walk(R):
-    if R=='.' and d=='.':ds[:]=[x for x in ds if x not in('.git','outils','coran','tafsir',C)] # coran et tafsir ne servent qu'à Houdhoud Coran
+    if R=='.' and d=='.':ds[:]=[x for x in ds if x not in('.git','outils','coran','tafsir','phonetique',C)] # coran et tafsir ne servent qu'à Houdhoud Coran
     F+=[os.path.relpath(os.path.join(d,f),R) for f in fs if f not in('sw.js','.nojekyll','index.html','README.md')]
   F.sort();v=hashlib.sha256(b''.join(open(f'{R}/{f}','rb').read() for f in F+['index.html'])+open('outils/sw.modele.js','rb').read()).hexdigest()[:12]
   open(R+'/sw.js','w').write(open('outils/sw.modele.js').read().replace('@PREFIXE@',pre).replace('@VERSION@',v).replace('@FICHIERS@',json.dumps(['./']+F)));print(R,len(F),'fichiers, version',v)
