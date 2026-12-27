@@ -37,7 +37,7 @@ let want=0;
 async function say(p,k,slow){const n=++want;const d=await load(p);if(n!==want)return;
   if(d[k]){A.src='data:audio/mpeg;base64,'+d[k];A.playbackRate=slow?.62:1;A.play().catch(()=>{});return}
   if(p!=='versets'&&window.speechSynthesis){const v=speechSynthesis.getVoices().find(v=>/^ar/i.test(v.lang));if(v){const u=new SpeechSynthesisUtterance(k);u.voice=v;u.lang=v.lang;u.rate=slow?.5:.8;speechSynthesis.cancel();speechSynthesis.speak(u)}}}
-const muet=()=>{try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}};
+const F=new Audio();let finF=null;const muet=()=>{F.onended=F.onerror=null;F.pause();if(finF){const f=finF;finF=null;f()}};
 const hush=()=>{muet();want++;A.pause();A.defaultPlaybackRate=1};
 let ac;function notes(fs,d=.11,type='triangle',vol=.13){if(!S.fx||(run&&run.calm))return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
   fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*d;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d*2.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d*2.4)})}catch(e){}}
@@ -397,12 +397,15 @@ async function reader(s,auto){run=null;open_();over.style.setProperty('--co','#0
  const carte=async(g,ouvre,fin_)=>{const e=root.querySelector(`[data-e="${g}"]`),t=e.querySelector('.tet'),c=e.querySelector('.cor');muet();c.hidden=!ouvre;t.setAttribute('aria-expanded',ouvre);if(!ouvre)return;
   c.innerHTML='<p>Chargement de l’explication…</p>';const va=()=>e.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});if(fin_)va();
   let T;try{T=await loadT(s.n)}catch(x){if(root.isConnected)c.innerHTML='<p>L’explication ne s’est pas chargée. Vérifie ta connexion, puis touche « Explication » deux fois.</p>';return}
-  if(!root.isConnected||c.hidden)return;const a=g*PAS,L=T.slice(a,a+PAS),suite=a+PAS<V.length,dit=!!(window.speechSynthesis&&window.SpeechSynthesisUtterance);
-  c.innerHTML=(dit?'<button class="chip lis">Écouter l’explication</button>':'')+L.map((x,q)=>`<div class="tx"><b>${a+q+1}</b><p>${esc(x)}</p></div>`).join('')+`<p class="note">Al-Mukhtasar (tafsir abrégé), traduction française, QuranEnc.com, version 1.0.0.</p>${suite?`<button class="btn sui">Écouter la suite, ${lot(g+1)}</button>`:''}`;
+  if(!root.isConnected||c.hidden)return;const a=g*PAS,L=T.slice(a,a+PAS),suite=a+PAS<V.length,dit=!!(WEB&&WEB.sens);
+  c.innerHTML=(dit?'<button class="chip lis">Écouter le sens en français</button>':'')+L.map((x,q)=>`<div class="tx"><b>${a+q+1}</b><p>${esc(x)}</p></div>`).join('')+`<p class="note">Al-Mukhtasar (tafsir abrégé), traduction française, QuranEnc.com, version 1.0.0.</p>${suite?`<button class="btn sui">Écouter la suite, ${lot(g+1)}</button>`:''}`;
   if(suite)c.querySelector('.sui').onclick=()=>{carte(g,false);go1(a+PAS)};
-  if(dit){const b=c.querySelector('.lis');let lit=false;const fini_=()=>{lit=false;b.textContent='Écouter l’explication'};
-   b.onclick=()=>{if(lit){muet();fini_();return}if(on)$('#pp').onclick();muet();lit=true;b.textContent='Arrêter';const vx=speechSynthesis.getVoices().find(v=>/^fr/i.test(v.lang)),ph=L.flatMap((x,q)=>[`Verset ${a+q+1}.`,...(x.replace(/`|\(\s*\)/g,'').match(/[^.!?;]+[.!?;]*/g)||[])]).filter(x=>x.trim());
-    ph.forEach((x,q)=>{const u=new SpeechSynthesisUtterance(x.trim());u.lang='fr-FR';if(vx)u.voice=vx;u.onerror=()=>{if(b.isConnected)fini_()};if(q===ph.length-1)u.onend=fini_;speechSynthesis.speak(u)})}}
+  // vrai lecteur : Youssouf Leclerc lit la traduction, un fichier par verset
+  if(dit){const b=c.querySelector('.lis'),R=c.querySelectorAll('.tx'),n0=D.sourates.slice(0,s.n-1).reduce((x,y)=>x+y.c,0)+a+1;let lit=false;
+   b.onclick=()=>{if(lit){muet();return}if(on)$('#pp').onclick();muet();lit=true;let q=0;
+    finF=()=>{lit=false;b.textContent='Écouter le sens en français';R.forEach(x=>x.classList.remove('dit'))};
+    const va_=()=>{if(!b.isConnected||q>=L.length){muet();return}b.textContent=`Arrêter (verset ${a+q+1})`;R.forEach((x,k)=>x.classList.toggle('dit',k===q));F.src=WEB.sens(n0+q);F.play().catch(()=>{})};
+    F.onended=()=>{q++;va_()};F.onerror=()=>{muet();b.textContent='Pas de connexion. Toucher pour réessayer'};va_()}}
   if(fin_)va()};
  // vrai si la lecture doit s'arrêter après le verset j (jamais écran verrouillé, ni en récitation par cœur)
  const halte=j=>S.exp&&!rd.one&&rd.mode!=='mem'&&!document.hidden&&j>=0&&((j+1)%PAS===0||j===V.length-1);
@@ -442,7 +445,7 @@ function me(){const all=flat(),dn=all.filter(n=>S.done[n.id]),COL=9,R=Math.ceil(
  <div class="set"><span>Transférer ma progression<small>Pour passer d’un appareil ou d’une version à l’autre</small></span><button class="chip" id="trf">Ouvrir</button></div><div id="trz" hidden><textarea id="trt" rows="4" aria-label="Code de progression" placeholder="Colle ici le code de ton autre appareil"></textarea><div class="tri"><button class="chip" id="trc">Afficher mon code</button><button class="chip" id="tri">Utiliser ce code</button></div><p class="note" id="trm" aria-live="polite"></p></div>
  ${WEB&&garde.size?`<div class="set"><span>Sourates hors connexion<small>${garde.size} sourate${garde.size>1?'s':''}, ${mo(D.sourates.filter(s=>garde.has(s.n)).reduce((a,s)=>a+s.o,0))}</small></span><button class="chip" id="vid">Tout retirer</button></div>`:''}
  <div class="set"><span>Recommencer à zéro<small>Efface ta progression</small></span><button class="chip" id="rst">Effacer</button></div></div>
- <p class="note">Voix des lettres et des mots : voix de synthèse. Versets : récitation de Saad Al-Ghamdi. Texte coranique : Noble Qur’an Encyclopedia, via quran-json. Traduction de l’onglet Coran : Muhammad Hamidullah, via tanzil.net. Explications du Coran : Al-Mukhtasar (tafsir abrégé), traduction française publiée par QuranEnc.com, version 1.0.0. Le mot à mot est un sens approché pour apprendre à lire, il ne remplace pas une traduction reconnue ni un enseignant.</p></div>`;
+ <p class="note">Voix des lettres et des mots : voix de synthèse. Versets : récitation de Saad Al-Ghamdi. Texte coranique : Noble Qur’an Encyclopedia, via quran-json. Traduction de l’onglet Coran : Muhammad Hamidullah, via tanzil.net. ${WEB?'Sens lu en français : Youssouf Leclerc, via Islamic Network. ':''}Explications du Coran : Al-Mukhtasar (tafsir abrégé), traduction française publiée par QuranEnc.com, version 1.0.0. Le mot à mot est un sens approché pour apprendre à lire, il ne remplace pas une traduction reconnue ni un enseignant.</p></div>`;
  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{S.goal=+b.dataset.g;save();me()});app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{S[b.dataset.k]=!S[b.dataset.k];save();b.setAttribute('aria-checked',S[b.dataset.k])});
  const T=$('#trt'),M=t=>$('#trm').textContent=t;$('#trf').onclick=()=>{const z=$('#trz');z.hidden=!z.hidden;$('#trf').textContent=z.hidden?'Ouvrir':'Fermer'};
  $('#trc').onclick=()=>{T.value='HOUD1:'+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(S))));T.select();const ok=()=>M('Code copié. Colle-le dans l’autre version, au même endroit.'),no=()=>M('Copie tout le texte ci-dessus, puis colle-le dans l’autre version.');try{navigator.clipboard.writeText(T.value).then(ok,no)}catch(e){no()}};
