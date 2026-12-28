@@ -8,7 +8,7 @@ const tx=c=>{const[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));return r*.
 const L=Object.fromEntries(D.letters.map(l=>[l.c,l])), SOLO='ادذرزو', TA='ـ';
 
 /* ---------- état et sauvegarde ---------- */
-const S={track:'',goal:40,lat:true,fx:true,all:false,exp:true,pho:true,done:{},m:{},days:{},best:0,sur:{},pos:{}};
+const S={track:'',goal:40,lat:true,fx:true,all:false,exp:true,pho:true,suite:true,done:{},m:{},days:{},best:0,sur:{},pos:{}};
 // La même base sert à deux applis : Houdhoud (apprendre) et Houdhoud Coran (écouter), choisie par config.js.
 const COR=!!(window.HOUD&&HOUD.coran),KEY=COR?'houdhoud-coran-1':'houdhoud-1'; let cloud=null, timer;
 const merge=o=>{if(!o)return;
@@ -16,7 +16,7 @@ const merge=o=>{if(!o)return;
   for(const k in o.m||{})if(!S.m[k]||o.m[k].d>S.m[k].d)S.m[k]=o.m[k];
   for(const k in o.days||{})S.days[k]=Math.max(S.days[k]||0,o.days[k]);
   Object.assign(S.sur,o.sur);for(const k in o.pos||{})if(!S.pos[k]||o.pos[k].at>S.pos[k].at)S.pos[k]=o.pos[k];S.best=Math.max(S.best,o.best||0)};
-const prefs=o=>{for(const k of['track','goal','lat','fx','all','exp','pho'])if(o&&o[k]!==undefined)S[k]=o[k]};
+const prefs=o=>{for(const k of['track','goal','lat','fx','all','exp','pho','suite'])if(o&&o[k]!==undefined)S[k]=o[k]};
 try{const o=JSON.parse(localStorage.getItem(KEY));prefs(o);merge(o);if(COR){S.track='cor';if(!o){const v=JSON.parse(localStorage.getItem('houdhoud-1'));if(v)merge({sur:v.sur,pos:v.pos})}}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   clearTimeout(timer);if(cloud)timer=setTimeout(()=>cloud.set({json:JSON.stringify(S)}).catch(()=>{}),1500)}
@@ -380,12 +380,19 @@ function coran(){const nb=D.sourates.filter(s=>S.sur[s.n]).length;
 const taf={};const loadT=n=>taf[n]||(taf[n]=fetch(`tafsir/${n}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete taf[n];throw e}));
 const PAS=7;
 const rd={mode:'tr',rep:1,slow:false,one:false};
+const DT=576/22050,LAG=.05,KB=[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160];
+const trames=b=>{const o=[];let p=0;while(p+4<=b.length&&b[p]===255&&(b[p+1]&246)===242&&b[p+2]>>4){o.push(p);p+=Math.floor(72000*KB[b[p+2]>>4]/22050)+(b[p+2]>>1&1)}if(!o.length)throw 0;return o};
+const enligne=async n=>{try{const m=await(await boite()).match(WEB.audio(n));if(m)return{b:await m.blob()}}catch(e){}return{b:WEB.audio(n)}};
+const charge=(s,P,q)=>WEB?enligne(s.n):P.s?Promise.resolve({b:new Blob([Uint8Array.from(atob(P.s),c=>c.charCodeAt())],{type:'audio/mpeg'})}):fetch(`coran/${s.n}-${q}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(x=>({b:new Blob([x],{type:'audio/mpeg'}),o:trames(new Uint8Array(x))}));
+// sourate suivante prête d'avance (début en mémoire si elle est courte), pour que le son ne s'interrompe pas entre deux sourates
+const prepare=async s=>{const P=await loadS(s.n),c=await charge(s,P,0);if(typeof c.b==='string'&&s.o<8e6)try{const r=await fetch(c.b);if(r.ok)c.b=await r.blob()}catch(e){}return{n:s.n,c}};
+let relais=null;
 async function reader(s,auto,aller){run=null;open_();over.style.setProperty('--co','#0b6e62');over.style.setProperty('--tx','#ffffff');
  const mots=!!D.verses[s.n+':1'];if(rd.mode==='mot'&&!mots)rd.mode='tr';
  over.innerHTML=bar(`<b>${s.t}</b>`)+'<div class="body"><div class="in"><p>Chargement de la sourate…</p></div></div>';
  let V,bas,P;try{P=await loadS(s.n);V=P.v;bas=s.n===1||s.n===9?{a:'أَعُوذُ بِٱللَّهِ مِنَ ٱلشَّيۡطَٰنِ ٱلرَّجِيمِ',f:'Je cherche refuge auprès d’Allah contre Satan le banni. Cette formule se dit avant de lire ; elle ne fait pas partie de la sourate.'}:D.verses['1:1']}catch(e){const q=over.querySelector('.in');if(!over.hidden&&q){q.innerHTML='<p>La sourate ne s’est pas chargée. Vérifie ta connexion, puis réessaie.</p><button class="btn" id="go">Réessayer</button>';$('#go').onclick=()=>reader(s)}return}
  const inn=over.querySelector('.in');if(!inn||over.hidden)return;
- const long=V.length>20;const sv=rep(s.n);let i=sv&&sv.j<V.length?Math.max(bas?-1:0,sv.j):bas?-1:0,off=sv?Math.max(0,sv.d-1.5):0,repris=!!sv&&(i>=0||off>0),k=0,on=false,wait=false,err=false,shown=new Set;const root=inn;if(aller>=0){i=aller;off=0;repris=false}
+ const long=V.length>20;const sv=rep(s.n);let i=sv&&sv.j<V.length?Math.max(bas?-1:0,sv.j):bas?-1:0,off=sv?Math.max(0,sv.d-1.5):0,repris=!!sv&&(i>=0||off>0),k=0,on=false,wait=false,err=false,shown=new Set;const root=inn;if(aller>=0){i=aller;off=0;repris=false}if(auto==='suite'){i=bas?-1:0;off=0;repris=false}
  const vs=(v,j)=>`<div class="ayah" data-v="${j}"><button class="qr" aria-label="Écouter le verset ${j+1}">${v.a} <span class="end">${arNum(j+1)}</span></button>${P.l?`<p class="pho">${esc(P.l[j])}</p>`:''}<p data-tr>${esc(v.f)}</p>${mots?`<div class="verse" data-mm>${v.a.split(' ').map((w,q)=>`<span><span class="qr">${w}</span><small>${D.verses[s.n+':'+(j+1)].g[q]}</small></span>`).join('')}</div>`:''}</div>`;
  const lot=g=>{const a=g*PAS+1,b=Math.min(V.length,a+PAS-1);return a===b?`verset ${a}`:`versets ${a} à ${b}`};
  inn.style.justifyContent='start';inn.innerHTML=`<div class="hero"><span class="qr" style="font-size:42px">${s.ar}</span><p>${s.f}, ${s.c} versets</p></div><div class="seg wrap" role="group" aria-label="Affichage">${[['tr','Traduction'],...(mots?[['mot','Mot à mot']]:[]),['ar','Arabe seul'],['mem','Par cœur']].map(([m,t])=>`<button data-m="${m}">${t}</button>`).join('')}</div>${long?`<label class="jump">Aller au verset <select id="jp">${V.map((v,j)=>`<option value="${j}">${j+1}</option>`).join('')}</select></label>`:''}<p class="note" id="hint" aria-live="polite"></p>${bas?`<div class="ayah" data-v="-1"><button class="qr" aria-label="Écouter la formule d’ouverture">${bas.a}</button>${P.l?`<p class="pho">${s.n===1||s.n===9?'Aʿoûdhou bi-llâhi mina-ch-chayṭâni-r-rajîm':'Bismi-llâhi-r-raḥmâni-r-raḥîm'}</p>`:''}${bas.f?`<p data-tr>${bas.f}</p>`:''}</div>`:''}${P.l?`<div class="set phs"><span>Phonétique<small>Pour suivre sans savoir lire l’arabe</small></span><button class="sw" role="switch" id="ph" aria-label="Phonétique"></button></div>${CLE}`:''}<div class="set" id="xs"><span>M’arrêter tous les ${PAS} versets<small>Pour lire l’explication de ce que je viens d’entendre</small></span><button class="sw" role="switch" id="xp" aria-label="M’arrêter tous les ${PAS} versets"></button></div>${V.map((v,j)=>vs(v,j)+((j+1)%PAS===0||j===V.length-1?`<section class="exp" data-e="${Math.floor(j/PAS)}"><button class="tet" aria-expanded="false"><span>Explication</span><small>${lot(Math.floor(j/PAS))}</small></button><div class="cor" hidden></div></section>`:'')).join('')}${WEB?`<button class="btn alt" id="hors"></button>`:''}<button class="btn alt" id="know"></button>`;
@@ -399,23 +406,22 @@ async function reader(s,auto,aller){run=null;open_();over.style.setProperty('--c
  const pk=j=>j<0?0:V[j].k||0,beg=j=>j<0?0:V[j].t,fin=j=>j<V.length-1&&pk(j+1)===pk(j)?V[j+1].t:P.p[pk(j)];
  // Les parties sont en débit variable : les sauts du lecteur y seraient imprécis. On repère donc chaque trame MP3
  // (576 échantillons) et on lit le fichier à partir de celle du verset. orig = temps du fichier où commence la source en cours.
- const DT=576/22050,LAG=.05,KB=[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160];
- const trames=b=>{const o=[];let p=0;while(p+4<=b.length&&b[p]===255&&(b[p+1]&246)===242&&b[p+2]>>4){o.push(p);p+=Math.floor(72000*KB[b[p+2]>>4]/22050)+(b[p+2]>>1&1)}if(!o.length)throw 0;return o};
  const data={};let part=-1,gap=false,tok=0,orig=0,url='';
- const enligne=async()=>{try{const m=await(await boite()).match(WEB.audio(s.n));if(m)return{b:await m.blob()}}catch(e){}return{b:WEB.audio(s.n)}};
- const load=q=>data[q]||(data[q]=(WEB?enligne():P.s?Promise.resolve({b:new Blob([Uint8Array.from(atob(P.s),c=>c.charCodeAt())],{type:'audio/mpeg'})}):fetch(`coran/${s.n}-${q}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(x=>({b:new Blob([x],{type:'audio/mpeg'}),o:trames(new Uint8Array(x))}))).catch(e=>{delete data[q];throw e}));
+ const load=q=>data[q]||(data[q]=charge(s,P,q).catch(e=>{delete data[q];throw e}));
  const src=b=>{if(url)URL.revokeObjectURL(url);url='';if(typeof b==='string'){A.src=b;return}url=URL.createObjectURL(b);A.src=url};let cu=null;
  const now=()=>orig+A.currentTime;
  const put=t=>{if(!cu.o){A.currentTime=t;return}const f=t?Math.max(0,Math.min(cu.o.length-1,Math.round((t+LAG)/DT)-3)):0;orig=f*DT-(f?LAG:0);src(f?cu.b.slice(cu.o[f],cu.b.size,'audio/mpeg'):cu.b)};
  const speed=()=>{A.defaultPlaybackRate=A.playbackRate=rd.slow?.75:1};
  const start_=()=>{speed();const me=tok;A.play().catch(()=>{if(me===tok&&root.isConnected&&A.paused&&!gap&&!wait){on=false;view()}})};
  // place la lecture au début du verset j, en changeant de partie si besoin
- const seek=async(j,touch)=>{i=j;err=false;const q=pk(j),me=++tok;
+ const veille=q=>A.onerror=()=>{if(root.isConnected&&part===q){part=-1;delete data[q];err=true;on=false;const p=S.pos[s.n];if(p&&p.j===i)off=Math.max(0,p.d-1.5);view()}};
+ const seek=async(j,touch)=>{i=j;err=false;const q=pk(j),me=++tok,R=relais;relais=null;
+  if(R&&R.n===s.n&&!q){cu=R.c;url=R.url;data[0]=Promise.resolve(cu);orig=0;part=0;wait=false;off=0;veille(0);if(A.error)A.onerror();else if(on)start_();return}
   if(q===part&&!wait){put(beg(j)+off);off=0;if(on)start_();return}
   wait=true;part=-1;if(touch&&on){A.src=SIL;A.play().catch(()=>{})}
   try{const c=await load(q);if(me!==tok||!root.isConnected)return;cu=c;
    if(!c.o){orig=0;await new Promise((ok,no)=>{A.onloadedmetadata=ok;A.onerror=no;src(c.b);A.load()});if(me!==tok||!root.isConnected)return;
-    A.onerror=()=>{if(root.isConnected&&part===q){part=-1;delete data[q];err=true;on=false;const p=S.pos[s.n];if(p&&p.j===i)off=Math.max(0,p.d-1.5);view()}}}
+    veille(q)}
    part=q;wait=false;off=Math.min(off,Math.max(0,fin(j)-beg(j)-1));if(c.o||beg(j)+off>0)put(beg(j)+off);off=0;if(on)start_();for(const x in data)if(x<q||x>q+1)delete data[x]}
   catch(e){if(me!==tok||!root.isConnected)return;wait=false;err=true;on=false;delete data[q]}
   view()};
@@ -427,12 +433,22 @@ async function reader(s,auto,aller){run=null;open_();over.style.setProperty('--c
  const play=j=>{muet();clearTimeout(gtm);gap=false;on=true;seek(j,true);show()};
  const again=()=>{gap=true;A.pause();tok++;put(beg(i));view();gtm=setTimeout(()=>{gap=false;if(root.isConnected&&on)start_()},500)};
  const stop=()=>{A.pause();on=false;k=0;if(rd.one)seek(i);else{seek(bas?-1:0);fini()}view()};
+ // à la fin, la sourate suivante démarre aussitôt : le son est lancé d'abord, l'écran suit
+ const apres=D.sourates[s.n]&&D.sourates.find(x=>x.n===s.n+1),chaine=()=>S.suite&&apres&&!rd.one&&rd.mode!=='mem';let pret=null,essai=0,dec=0;
+ const annonce=()=>{if(!pret&&chaine()&&Date.now()-essai>10000){essai=Date.now();prepare(apres).then(x=>pret=x,()=>{})}};
+ const enchaine=()=>{clearInterval(dec);clearTimeout(gtm);muet();fermer();A.onpause=A.onerror=A.onended=null;on=false;
+  if(pret){relais=pret;if(typeof pret.c.b==='string'){relais.url='';A.src=pret.c.b}else A.src=relais.url=URL.createObjectURL(pret.c.b)}else A.src=SIL;
+  speed();A.play().catch(()=>{});reader(apres,'suite')};
  // explications : une carte tous les PAS versets, ouverte d'elle-même quand la lecture y arrive
- const carte=async(g,ouvre,fin_)=>{const e=root.querySelector(`[data-e="${g}"]`),t=e.querySelector('.tet'),c=e.querySelector('.cor');muet();c.hidden=!ouvre;t.setAttribute('aria-expanded',ouvre);if(!ouvre)return;
-  c.innerHTML='<p>Chargement de l’explication…</p>';const va=()=>e.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});if(fin_)va();
-  let T;try{T=await loadT(s.n)}catch(x){if(root.isConnected)c.innerHTML='<p>L’explication ne s’est pas chargée. Vérifie ta connexion, puis touche « Explication » deux fois.</p>';return}
+ const carte=async(g,ouvre,fin_)=>{const e=root.querySelector(`[data-e="${g}"]`),t=e.querySelector('.tet'),c=e.querySelector('.cor');muet();clearInterval(dec);c.hidden=!ouvre;t.setAttribute('aria-expanded',ouvre);if(!ouvre)return;
+  // dernière explication : la sourate suivante part toute seule, sauf si on touche l'écran pour lire
+  let enc=null;if(apres&&g===Math.floor((V.length-1)/PAS)){enc=document.createElement('div');enc.className='enc';enc.innerHTML='<button class="btn"></button><button class="chip" hidden>Rester ici</button>';const[b,z]=enc.children;b.onclick=enchaine;b.textContent=`Écouter la suite : ${apres.t}`;
+   if(fin_&&chaine()){let n=10;const dit_=()=>b.textContent=`${apres.t} dans ${n} s`,non=()=>{clearInterval(dec);b.textContent=`Écouter la suite : ${apres.t}`;z.hidden=true};z.hidden=false;dit_();z.onclick=non;for(const x of['touchmove','wheel'])root.parentNode.addEventListener(x,non,{once:true,passive:true});const cache_=()=>{if(document.hidden&&root.isConnected&&!z.hidden&&!on&&F.paused)enchaine()};document.addEventListener('visibilitychange',cache_,{once:true});clearInterval(dec);dec=setInterval(()=>{if(!root.isConnected||on||!F.paused)return non();if(--n<1||document.hidden)enchaine();else dit_()},1000)}}
+  const pose=h=>{c.innerHTML=h;if(enc)c.prepend(enc)};
+  pose('<p>Chargement de l’explication…</p>');const va=()=>e.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});if(fin_)va();
+  let T;try{T=await loadT(s.n)}catch(x){if(root.isConnected)pose('<p>L’explication ne s’est pas chargée. Vérifie ta connexion, puis touche « Explication » deux fois.</p>');return}
   if(!root.isConnected||c.hidden)return;const a=g*PAS,L=T.slice(a,a+PAS),suite=a+PAS<V.length,dit=!!(WEB&&WEB.sens);
-  c.innerHTML=(dit?'<button class="chip lis">Écouter le sens en français</button>':'')+L.map((x,q)=>`<div class="tx"><b>${a+q+1}</b><p>${esc(x)}</p></div>`).join('')+`<p class="note">Al-Mukhtasar (tafsir abrégé), traduction française, QuranEnc.com, version 1.0.0.</p>${suite?`<button class="btn sui">Écouter la suite, ${lot(g+1)}</button>`:''}`;
+  pose((dit?'<button class="chip lis">Écouter le sens en français</button>':'')+L.map((x,q)=>`<div class="tx"><b>${a+q+1}</b><p>${esc(x)}</p></div>`).join('')+`<p class="note">Al-Mukhtasar (tafsir abrégé), traduction française, QuranEnc.com, version 1.0.0.</p>${suite?`<button class="btn sui">Écouter la suite, ${lot(g+1)}</button>`:''}`);
   if(suite)c.querySelector('.sui').onclick=()=>{carte(g,false);go1(a+PAS)};
   // vrai lecteur : Youssouf Leclerc lit la traduction, un fichier par verset
   if(dit){const b=c.querySelector('.lis'),R=c.querySelectorAll('.tx'),n0=D.sourates.slice(0,s.n-1).reduce((x,y)=>x+y.c,0)+a+1;let lit=false;
@@ -444,13 +460,16 @@ async function reader(s,auto,aller){run=null;open_();over.style.setProperty('--c
  // vrai si la lecture doit s'arrêter après le verset j (jamais écran verrouillé, ni en récitation par cœur)
  const halte=j=>S.exp&&!rd.one&&rd.mode!=='mem'&&!document.hidden&&j>=0&&((j+1)%PAS===0||j===V.length-1);
  const tick=()=>{if(!on||gap||wait||A.seeking)return;const t=now();if(Date.now()-vu>3000)mark(Date.now()-env>60000);
+  if(part===P.p.length-1&&P.p[part]-t<90)annonce();
   if(part+1<P.p.length&&P.p[part]-t<90)load(part+1).catch(()=>{});
   if(!A.ended&&t<fin(i)-(rd.rep>1&&k+1<rd.rep||rd.one?.045:0))return;
-  k++;if(i>=0&&k<rd.rep)return again();k=0;if(rd.one||i>=V.length-1){const h=halte(i),g=Math.floor(i/PAS);stop();if(h)carte(g,true,true);return}
+  k++;if(i>=0&&k<rd.rep)return again();k=0;if(rd.one||i>=V.length-1){const h=halte(i),g=Math.floor(i/PAS);if(!h&&chaine()){fini();enchaine();return}stop();if(h)carte(g,true,true);return}
   if(halte(i)){const g=Math.floor(i/PAS);on=false;A.pause();repris=false;seek(i+1);S.pos[s.n]={j:i,d:0,at:Date.now()};save();view();carte(g,true,true);return}
   i++;if(pk(i)!==part){seek(i);return show()}
   while(i<V.length-1&&pk(i+1)===part&&now()>=fin(i)&&rd.rep<2&&!halte(i))i++;show()};
- want++;const iv=setInterval(()=>{if(!root.isConnected){clearInterval(iv);A.onloadedmetadata=A.onerror=null;if(url)URL.revokeObjectURL(url);return}tick()},30);A.onended=()=>root.isConnected&&tick();
+ want++;let clos=false;const fermer=()=>{if(clos)return;clos=true;clearInterval(iv);clearInterval(dec);A.onloadedmetadata=null;if(url)URL.revokeObjectURL(url);url=''},iv=setInterval(()=>{if(!root.isConnected){A.onerror=null;fermer();return}tick()},30);
+ // écran verrouillé, le minuteur est ralenti : à la fin du fichier, on est forcément au dernier verset
+ A.onended=()=>{if(!root.isConnected)return;if(on&&part===P.p.length-1&&rd.rep<2&&!rd.one)i=V.length-1;tick()};
  // coupure venue du téléphone (appel, autre appli) : on note l'endroit et on repasse sur pause
  A.onpause=()=>{if(root.isConnected&&on&&!gap&&!wait&&A.paused&&!A.ended){on=false;mark(true);view()}};
  quit=()=>{if(root.isConnected&&on)mark(true)};
@@ -495,13 +514,14 @@ const CLE=`<details class="cle"><summary>Comment lire la phonétique</summary><d
 // Réglages de Houdhoud Coran
 function regl(){const n=Object.values(S.sur).filter(Boolean).length;app.innerHTML=`<div class="page"><h1>Réglages</h1><div>
  <div class="set"><span>M’arrêter tous les ${PAS} versets<small>Pour lire l’explication de ce que je viens d’entendre</small></span><button class="sw" role="switch" id="rx" aria-checked="${S.exp}" aria-label="M’arrêter tous les ${PAS} versets"></button></div>
+ <div class="set"><span>Enchaîner les sourates<small>À la fin d’une sourate, la suivante démarre toute seule</small></span><button class="sw" role="switch" id="se" aria-checked="${S.suite}" aria-label="Enchaîner les sourates"></button></div>
  <div class="set"><span>Phonétique<small>Sous chaque verset, pour suivre sans savoir lire l’arabe</small></span><button class="sw" role="switch" id="rp_" aria-checked="${S.pho}" aria-label="Phonétique"></button></div>
  <div class="set"><span>Sourates apprises<small>${n} sur ${D.sourates.length}</small></span></div>
  ${trans()}
  <div class="set"><span>Apprendre à lire l’arabe<small>Avec Houdhoud, l’autre appli. Colle son adresse dans Safari.</small></span><button class="chip" id="aut">Copier l’adresse</button></div>
  <div class="set"><span>Recommencer à zéro<small>Efface ta place dans les sourates et celles que tu as apprises</small></span><button class="chip" id="rst">Effacer</button></div></div>
  <p class="note">Récitation : Saad Al-Ghamdi, via mp3quran.net. Texte coranique : Noble Qur’an Encyclopedia, via quran-json. Traduction : Muhammad Hamidullah, via tanzil.net. Phonétique : faite pour Houdhoud à partir du texte arabe. ${CREDC()} Une explication ne remplace pas un enseignant.</p></div>`;
- $('#rp_').onclick=e=>{S.pho=!S.pho;save();e.currentTarget.setAttribute('aria-checked',S.pho)};$('#rx').onclick=e=>{S.exp=!S.exp;save();e.currentTarget.setAttribute('aria-checked',S.exp)};transB(regl);copier($('#aut'),new URL('../',location.href.split('#')[0]).href);
+ $('#se').onclick=e=>{S.suite=!S.suite;save();e.currentTarget.setAttribute('aria-checked',S.suite)};$('#rp_').onclick=e=>{S.pho=!S.pho;save();e.currentTarget.setAttribute('aria-checked',S.pho)};$('#rx').onclick=e=>{S.exp=!S.exp;save();e.currentTarget.setAttribute('aria-checked',S.exp)};transB(regl);copier($('#aut'),new URL('../',location.href.split('#')[0]).href);
  const r=$('#rst');r.onclick=()=>{if(!r.dataset.s){r.dataset.s=1;r.textContent='Sûr ? Touche encore';return}Object.assign(S,{sur:{},pos:{}});save();regl()}}
 function welcome(){run=null;nav.hidden=true;over.hidden=false;over.className='onb';over.innerHTML=`<div class="body"><div class="in">${bird()}<h1>Marhaban !</h1><p style="font-size:19px">Je suis Houdhoud, la huppe. Tu ne connais aucune lettre ? Parfait, on part de zéro ensemble, cinq minutes par jour.</p><button class="pickb" data-w="msa"><span class="a">كِتَاب</span><span>Arabe littéraire<small>Lire, écrire, saluer, former des phrases</small></span></button><button class="pickb" data-w="cor"><span class="a">نُور</span><span>Arabe coranique<small>Lire et comprendre les premières sourates mot à mot</small></span></button><p>L’alphabet est commun : tu peux changer quand tu veux.</p></div></div>`;
  over.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{S.track=b.dataset.w;save();start(flat()[0])})}
