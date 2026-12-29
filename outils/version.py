@@ -1,4 +1,4 @@
-# À lancer après toute modification : refabrique Houdhoud Coran (dossier sourates/) à partir de Houdhoud (dodo/ se modifie directement),
+# À lancer après toute modification : refabrique Houdhoud Coran (dossier sourates/) à partir de Houdhoud,
 # puis met à jour les listes de fichiers et versions, sinon les téléphones gardent l'ancienne appli.
 import hashlib,json,os,re,shutil
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));C='sourates'
@@ -14,10 +14,10 @@ for x,y in(('<title>Houdhoud, apprendre l’arabe</title>','<title>Houdhoud Cora
   assert h.count(x)==1,x;h=h.replace(x,y)
 open(C+'/index.html','w').write(h)
 m=json.load(open('manifest.webmanifest'));m.update(name='Houdhoud Coran',short_name='H. Coran',background_color='#0b6e62',theme_color='#0b6e62');json.dump(m,open(C+'/manifest.webmanifest','w'),ensure_ascii=False,indent=1)
-for R,pre in(('.','houdhoud-'),(C,'hcoran-'),('dodo','hdodo-')):
+for R,pre in(('.','houdhoud-'),(C,'hcoran-')):
   F=[]
   for d,ds,fs in os.walk(R):
-    if R=='.' and d=='.':ds[:]=[x for x in ds if x not in('.git','outils','coran','tafsir','phonetique',C,'dodo')] # coran et tafsir ne servent qu'à Houdhoud Coran
+    if R=='.' and d=='.':ds[:]=[x for x in ds if x not in('.git','outils','coran','tafsir','phonetique',C)] # coran et tafsir ne servent qu'à Houdhoud Coran
     F+=[os.path.relpath(os.path.join(d,f),R) for f in fs if f not in('sw.js','.nojekyll','index.html','README.md')]
   F.sort();v=hashlib.sha256(b''.join(open(f'{R}/{f}','rb').read() for f in F+['index.html'])+open('outils/sw.modele.js','rb').read()).hexdigest()[:12]
   open(R+'/sw.js','w').write(open('outils/sw.modele.js').read().replace('@PREFIXE@',pre).replace('@VERSION@',v).replace('@FICHIERS@',json.dumps(['./']+F)));print(R,len(F),'fichiers, version',v)

@@ -1,4 +1,4 @@
-// Fabrique les sons de Houdhoud Dodo dans le téléphone : aucun fichier à télécharger.
+// Fabrique les sons de Nuit Douce dans le téléphone : aucun fichier à télécharger.
 // Chaque son est une boucle sans raccord, livrée avec une fin qui s'éteint tout doucement.
 const SR=22050,DUREE=96,FIN=75,TAU=2*Math.PI;
 const tab=n=>new Float32Array(n);

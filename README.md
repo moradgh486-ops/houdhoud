@@ -6,8 +6,6 @@ Ouvrir l'appli : https://moradgh486-ops.github.io/houdhoud/
 
 Houdhoud Coran, pour écouter : https://moradgh486-ops.github.io/houdhoud/sourates/ (dossier `sourates/`, fabriqué par `outils/version.py`, à ne pas modifier à la main)
 
-Houdhoud Dodo, pour apaiser bébé le soir : https://moradgh486-ops.github.io/houdhoud/dodo/ (dossier `dodo/`, à modifier directement ; les sons sont fabriqués par `dodo/son.js`)
-
 ## Sources
 - Récitation : Saad Al-Ghamdi, lue depuis mp3quran.net
 - Texte coranique : Noble Qur'an Encyclopedia, via quran-json
